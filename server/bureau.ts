@@ -12,6 +12,7 @@ import path from 'node:path';
 import { countStats, emptyStats } from '../shared/activity.ts';
 import type { ClaudeInfo, FileInfo, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
 import { ClaudeProcess, Normalizer, type ClaudeBinary, type TurnResult } from './claude.ts';
+import { Notifier } from './notify.ts';
 import { agentsJson, ALWAYS_ALLOWED, chefPrompt, SESSION_TOOLS } from './team.ts';
 
 const RULES_FILE = 'Règlement du bureau.md';
@@ -112,6 +113,8 @@ export class Bureau {
 
   private claude: ClaudeBinary | null;
   private broadcast: (m: ServerMsg) => void;
+  /** les nouvelles sur ton téléphone (ntfy.sh), si NTFY_TOPIC est réglé */
+  readonly notifier = new Notifier();
 
   constructor(claude: ClaudeBinary | null, broadcast: (m: ServerMsg) => void, dir?: string) {
     this.claude = claude;
@@ -197,6 +200,7 @@ export class Bureau {
       busySince: Date.now(), stopAsked: false, lastChefText: '',
     };
     this.current = cur;
+    this.notifier.reset();
     this.watch(cur);
     this.broadcast({ t: 'mission', mission });
     this.say(text);
@@ -335,6 +339,7 @@ export class Bureau {
     const at = Date.now();
     this.broadcast({ t: 'ev', missionId: cur.mission.id, at, ev });
     if (ev.k === 'typing') return; // trop bavard pour l'enregistrement
+    if (this.current === cur) this.notifier.onEvent(cur.mission, ev);
     cur.log.push({ at, ev });
     if (cur.log.length > MAX_LOG) cur.log.splice(0, cur.log.length - MAX_LOG);
     void appendFile(path.join(this.recDir, `${cur.mission.id}.jsonl`), JSON.stringify({ at, ev }) + '\n').catch(() => {});

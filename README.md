@@ -97,6 +97,16 @@ entreprise. Max le lit avant chaque mission, et l'équipe travaille pour toi, pa
 
 Testé sur macOS. Sur Windows et Linux, ça devrait marcher : dis-nous si ce n'est pas le cas (onglet Issues).
 
+## Les nouvelles sur ton téléphone (facultatif)
+
+Le bureau peut te prévenir sur ton téléphone avec [ntfy](https://ntfy.sh) : mission lancée, agent qui a fini, agent qui lève la main,
+mission terminée (avec les fichiers livrés), erreur. Au plus une notification toutes les 10 secondes, et jamais de chemin, de clé ni
+de contenu de fichier.
+
+1. Installe l'appli ntfy (iPhone ou Android) et abonne-toi à un sujet au nom long et difficile à deviner.
+2. Copie `.env.example` en `.env` et écris ce nom après `NTFY_TOPIC=`.
+3. Lance `npm run notify:test`, puis relance le bureau.
+
 ## L'améliorer avec nous
 
 Le Bureau des agents est fait pour grandir avec ses utilisateurs : une idée, un bug, un nouveau meuble, un nouveau métier, une traduction…

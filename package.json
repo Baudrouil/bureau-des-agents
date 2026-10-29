@@ -30,6 +30,7 @@
     "dev": "node scripts/dev.ts",
     "build": "vite build",
     "serve": "node server/index.ts",
+    "notify:test": "node scripts/notify-test.ts",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p server/tsconfig.json"
   },
   "dependencies": {

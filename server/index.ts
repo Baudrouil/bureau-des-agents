@@ -17,6 +17,8 @@ import { Bureau } from './bureau.ts';
 import { findClaude } from './claude.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// tes réglages personnels (NTFY_TOPIC…), dans le fichier .env : il n'est jamais envoyé sur GitHub
+if (existsSync(path.join(ROOT, '.env'))) process.loadEnvFile(path.join(ROOT, '.env'));
 const DIST = path.join(ROOT, 'dist');
 const args = new Set(process.argv.slice(2));
 const DEV = args.has('--dev');
@@ -199,6 +201,7 @@ function listen(port: number) {
     console.log(`  ➜  ${DEV ? `Pont prêt (le bureau : http://localhost:${DEV_PORT})` : url}`);
     console.log(`  📁  Les missions : ${bureau.missionsDir}`);
     console.log(claude ? `  ✓  Claude Code ${claude.version} (${claude.path})` : '  ✗  Claude Code introuvable : le bureau tournera en démo.');
+    console.log(bureau.notifier.enabled ? '  📱  Notifications ntfy : activées' : '  📱  Notifications ntfy : désactivées (NTFY_TOPIC non réglé)');
     console.log('  ⏹  Pour arrêter : Ctrl + C');
     console.log('');
     if (args.has('--open') && !DEV) {
