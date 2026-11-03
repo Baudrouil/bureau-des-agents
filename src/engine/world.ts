@@ -37,6 +37,8 @@ export interface Gathering {
   turn: number;
   speaker: string | null;
   line: string;
+  /** la suite de ce que dit celui qui a la parole (une phrase par bulle) */
+  pending: string[];
   nextTurn: number;
   /** la fin prévue (le café), ou celle qui suit le mot de la fin */
   until: number;
@@ -46,9 +48,16 @@ export interface Gathering {
 
 export const GATHER_LABEL: Record<GatherKind, string> = { reunion: 'Réunion au tableau', cafe: 'Pause café', cercle: 'Point d’équipe' };
 
-const TURN_S = 3.4;
-const CAFE_S = 22;
-const MAX_GATHER_S = 75;
+/** le temps de lire une bulle */
+const LINE_S = 3.2;
+const CAFE_S = 24;
+const MAX_GATHER_S = 150;
+
+/**
+ * Ce que dit chacun en réunion, d'après le vrai état de la mission (fourni par l'interface, qui le connaît).
+ * Renvoie une phrase par bulle, ou null pour la phrase par défaut.
+ */
+export type Speech = (kind: GatherKind, id: string, last: boolean) => string[] | null;
 
 const CAFE_LINES = [
   'Un café, et ça repart !', 'Quelqu’un a vu le chat ?', 'Ce jukebox, quelle pépite.', 'Encore un petit noir ?',
@@ -167,6 +176,7 @@ export class World {
   private waveAt = 6;
   /** le rassemblement en cours (null = chacun à son poste) */
   gathering: Gathering | null = null;
+  speech: Speech | null = null;
   private gatherKey = 0;
   rosterVersion = 0;
   private rosterListeners = new Set<() => void>();
@@ -572,7 +582,7 @@ export class World {
       team = guests.map((id) => this.actors.get(id)!);
     }
     const g: Gathering = {
-      kind, key, ids: [], turns: [], turn: 0, speaker: null, line: '', nextTurn: this.time + 1,
+      kind, key, ids: [], turns: [], turn: 0, speaker: null, line: '', pending: [], nextTurn: this.time + 1,
       until: this.time + (kind === 'cafe' ? CAFE_S + 8 : MAX_GATHER_S), guests,
     };
     this.gathering = g;
@@ -671,6 +681,9 @@ export class World {
     const t = this.time;
     if (t > g.until) { this.dismiss(); return; }
     if (t < g.nextTurn) return;
+    // celui qui a la parole n'a pas fini : sa phrase suivante
+    if (g.pending.length && g.speaker && this.actors.has(g.speaker)) { g.line = g.pending.shift()!; g.nextTurn = t + LINE_S; return; }
+    g.pending = [];
     const arrived = (id: string) => { const a = this.actors.get(id); return !!a && a.cur?.t === 'hold' && a.cur.key === g.key; };
     if (g.kind === 'cafe') {
       const here = g.ids.filter(arrived);
@@ -679,8 +692,9 @@ export class World {
       const pool = others.length ? others : here;
       const id = pool[Math.floor(Math.random() * pool.length)];
       g.speaker = id;
-      g.line = CAFE_LINES[Math.floor(Math.random() * CAFE_LINES.length)];
-      g.nextTurn = t + TURN_S;
+      // à la machine à café, chacun glisse où il en est (une phrase), ou papote s'il n'y a pas de mission
+      g.line = this.speech?.('cafe', id, false)?.[0] ?? CAFE_LINES[Math.floor(Math.random() * CAFE_LINES.length)];
+      g.nextTurn = t + LINE_S + 0.6;
       const a = this.actors.get(id)!;
       if (Math.random() < 0.5) this.fx.floatIcon(a.x, a.y - 24, 'coffee');
       return;
@@ -691,13 +705,16 @@ export class World {
     if (g.turn >= g.turns.length) { g.speaker = null; g.until = Math.min(g.until, t + 0.8); return; }
     const id = g.turns[g.turn];
     if (!arrived(id)) { g.nextTurn = t + 0.4; return; }
+    const last = g.turn === g.turns.length - 1;
+    const lines = this.speech?.(g.kind, id, last) ?? [this.lineFor(g, id, last)];
     g.speaker = id;
-    g.line = this.lineFor(g, id, g.turn === g.turns.length - 1);
+    g.line = lines[0] ?? '…';
+    g.pending = lines.slice(1);
     g.turn++;
-    g.nextTurn = t + TURN_S;
+    g.nextTurn = t + LINE_S;
   }
 
-  /** Ce que chacun dit en réunion : où il en est, d'après sa vraie tâche quand il y en a une. */
+  /** La phrase par défaut (sans mission : les invités de passage). */
   private lineFor(g: Gathering, id: string, last: boolean): string {
     if (id === 'chef') {
       if (last) return 'Merci à tous, au travail !';

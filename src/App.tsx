@@ -12,6 +12,7 @@ import { Panel } from './ui/Panel.tsx';
 import { Strips } from './ui/Strips.tsx';
 import type { GatherKind } from './engine/world.ts';
 import { GATHER_KEYS, gatherNow } from './ui/GatherMenu.tsx';
+import { MeetingNotes } from './ui/MeetingNotes.tsx';
 import { party } from './ui/interact.ts';
 import { Rooms } from './ui/Rooms.tsx';
 import { startTour, stopTour } from './ui/tour.ts';
@@ -102,6 +103,7 @@ export function App() {
             {vertical && <Strips />}
             <AskBar />
             <FinalCard />
+            <MeetingNotes />
           </div>
           {!vertical && !filming && <Panel />}
         </div>

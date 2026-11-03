@@ -65,8 +65,10 @@ entreprise. Max le lit avant chaque mission, et l'équipe travaille pour toi, pa
 - **Voir les sites créés par l'équipe dans un écran**, en version ordinateur ou téléphone, avec leur code et toutes leurs versions.
 - **Retrouver toute l'équipe** (👥) : les métiers, les outils Claude Code de chacun, et l'historique de tous les agents passés au bureau.
 - **Rejouer une mission** (`H`, puis « Rejouer ») : elle se remontre à l'identique, sans relancer l'équipe ni consommer ton abonnement.
-- **Animer l'équipe** (🗣️) : rassembler les agents pour une réunion au tableau, une pause café ou un point d'équipe, puis les
-  renvoyer au travail. Chacun dit où il en est, d'après sa vraie tâche. C'est de la mise en scène : le travail continue.
+- **Faire le point avec l'équipe** (🗣️) : réunion au tableau, point d'équipe en cercle ou pause café. Chacun dit vraiment où il
+  en est : ce qu'il a fait (recherches, pages lues, fichiers écrits), ce qu'il fait en ce moment, ce qu'il a rendu, s'il attend ta
+  réponse. Max donne l'avancée du plan. Un compte rendu écrit s'affiche à côté. Ça ne coûte rien : tout vient de ce que le bureau a
+  déjà vu passer, et l'équipe continue de travailler.
 - **Mettre de la musique** au jukebox, écouter Max faire **la visite guidée** (`T`).
 - Et trouver les surprises : un chat, et un code secret bien connu des joueurs.
 
