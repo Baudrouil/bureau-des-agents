@@ -10,6 +10,8 @@ import { FinalCard, History, SettingsPanel, Toasts, Viewer } from './ui/Modals.t
 import { Office } from './ui/Office.tsx';
 import { Panel } from './ui/Panel.tsx';
 import { Strips } from './ui/Strips.tsx';
+import type { GatherKind } from './engine/world.ts';
+import { GATHER_KEYS, gatherNow } from './ui/GatherMenu.tsx';
 import { party } from './ui/interact.ts';
 import { Rooms } from './ui/Rooms.tsx';
 import { startTour, stopTour } from './ui/tour.ts';
@@ -77,6 +79,9 @@ export function App() {
       if (k === 't') { if (s.tour) stopTour(); else void startTour(); return; }
       if (k === 'c') { useOffice.setState({ cameraAuto: !s.cameraAuto }); savePref('cameraAuto', !s.cameraAuto); sfx('click'); return; }
       if (k === 'j') { jukebox.toggle(); return; }
+      // animer l'équipe : R la réunion, P la pause café, O le point d'équipe (la même touche les renvoie au travail)
+      const gk = (Object.keys(GATHER_KEYS) as GatherKind[]).find((g) => GATHER_KEYS[g] === k);
+      if (gk && !s.tour) { gatherNow(gk); return; }
       if (k === 'v') { useOffice.setState({ vertical: !s.vertical }); savePref('vertical', !s.vertical); sfx('click'); }
       else if (k === 'f') { useOffice.setState({ filming: !s.filming }); sfx('click'); }
       else if (k === 'n') { const n = TOD_NEXT[s.tod]; useOffice.setState({ tod: n }); savePref('tod', n); sfx('click'); }

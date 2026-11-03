@@ -65,6 +65,8 @@ entreprise. Max le lit avant chaque mission, et l'équipe travaille pour toi, pa
 - **Voir les sites créés par l'équipe dans un écran**, en version ordinateur ou téléphone, avec leur code et toutes leurs versions.
 - **Retrouver toute l'équipe** (👥) : les métiers, les outils Claude Code de chacun, et l'historique de tous les agents passés au bureau.
 - **Rejouer une mission** (`H`, puis « Rejouer ») : elle se remontre à l'identique, sans relancer l'équipe ni consommer ton abonnement.
+- **Animer l'équipe** (🗣️) : rassembler les agents pour une réunion au tableau, une pause café ou un point d'équipe, puis les
+  renvoyer au travail. Chacun dit où il en est, d'après sa vraie tâche. C'est de la mise en scène : le travail continue.
 - **Mettre de la musique** au jukebox, écouter Max faire **la visite guidée** (`T`).
 - Et trouver les surprises : un chat, et un code secret bien connu des joueurs.
 
@@ -77,6 +79,9 @@ entreprise. Max le lit avant chaque mission, et l'équipe travaille pour toi, pa
 | `F` | Mode tournage : la caméra suit l'action toute seule. `F` ou `Échap` pour en sortir |
 | `V` | Cadre vertical 9:16, pour Instagram et TikTok |
 | `T` | Visite guidée, avec la voix de Max |
+| `R` | Réunion au tableau : Max fait le point, chacun dit ce qu'il fait |
+| `P` | Pause café : toute l'équipe à la machine |
+| `O` | Point d'équipe en cercle, au milieu du bureau |
 | `C` | Caméra automatique : oui ou non |
 | `N` | Jour, soir, nuit |
 | `J` | Le jukebox |

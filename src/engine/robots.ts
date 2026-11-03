@@ -7,7 +7,7 @@ import { ROLES } from '../../shared/activity.ts';
 import { darken, g2d, lighten, makeCanvas, mirror, outline, P, px, rect } from './pixels.ts';
 
 export type Dir = 'down' | 'up' | 'left' | 'right';
-export type Pose = 'stand' | 'walk' | 'sit' | 'type' | 'read' | 'think' | 'carry' | 'raise' | 'cheer' | 'wave' | 'write';
+export type Pose = 'stand' | 'walk' | 'sit' | 'type' | 'read' | 'think' | 'carry' | 'raise' | 'cheer' | 'wave' | 'write' | 'talk';
 export type Eyes = 'open' | 'blink' | 'down' | 'up' | 'left' | 'right' | 'happy';
 
 /** Taille d'un sprite de robot ; les pieds (le bas du contour) sont au point d'ancrage. */
@@ -237,6 +237,8 @@ function limbsFor(pose: Pose, frame: number): Limbs {
       return { la: [4, 14, 4], ra: [15 + (frame % 2), 4, 6], ll: 0, rl: 0 };
     case 'write':
       return { la: [4, 14, 4], ra: [14, 7 + (frame % 2), 6], ll: 0, rl: 0 };
+    case 'talk': // il parle en réunion : une main qui accompagne ce qu'il dit
+      return { la: [4, 14, 4], ra: [14, 10 + (frame % 2) * 2, 5], ll: 0, rl: 0 };
     case 'carry':
       return { la: [5, 15, 3], ra: [13, 15, 3], ll: 0, rl: 0 };
     default:

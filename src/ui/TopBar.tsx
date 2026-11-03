@@ -6,6 +6,7 @@ import { applySound } from '../audio/sound.ts';
 import { replaySpeed, stopReplay } from '../net/link.ts';
 import { savePref, useOffice, type Tod } from '../state/store.ts';
 import { fmtClock } from './format.ts';
+import { GatherMenu } from './GatherMenu.tsx';
 import { startTour } from './tour.ts';
 
 export function Logo({ size = 26 }: { size?: number }) {
@@ -107,6 +108,7 @@ export function TopBar() {
           </span>
         )}
         <button className="icon-btn" title="Visite guidée : Max présente son bureau (T)" onClick={() => void startTour()}>🎤</button>
+        <GatherMenu />
         <button className="icon-btn" title="Toute l’équipe : les métiers, leurs outils, l’historique" onClick={() => { sfx('open'); useOffice.setState({ modal: { kind: 'team' } }); }}>👥</button>
         <button className={`icon-btn ${musicOn ? 'on' : ''}`} title="Le jukebox (J)" onClick={() => { sfx('open'); useOffice.setState({ modal: { kind: 'jukebox' } }); }}>{musicOn ? '🎶' : '🎵'}</button>
         <button className="icon-btn" title="Missions précédentes (H)" onClick={() => { sfx('open'); useOffice.setState({ historyOpen: true }); }}>🗂️</button>

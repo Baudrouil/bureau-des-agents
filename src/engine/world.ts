@@ -11,14 +11,65 @@ import type { Dir, Eyes, Pose } from './robots.ts';
 
 type Pt = { x: number; y: number };
 
-type Task =
+/** g : la tâche fait partie d'un rassemblement (on l'annule si l'agent doit partir). */
+type Task = (
   | { t: 'walk'; tile: Tile; face?: Dir; then?: Pt }
   | { t: 'slide'; to: Pt; face?: Dir; speed?: number }
   | { t: 'sit'; seat: Seat }
   | { t: 'stand' }
   | { t: 'wait'; ms: number; pose?: Pose; dir?: Dir; eyes?: Eyes }
   | { t: 'call'; fn: () => void }
-  | { t: 'fade'; to: number; ms: number };
+  | { t: 'fade'; to: number; ms: number }
+  /** il reste à sa place de réunion tant que le rassemblement dure */
+  | { t: 'hold'; key: number; dir: Dir }
+) & { g?: true };
+
+/** Les rassemblements : la réunion au tableau, la pause café, le point d'équipe en cercle. */
+export type GatherKind = 'reunion' | 'cafe' | 'cercle';
+
+export interface Gathering {
+  kind: GatherKind;
+  key: number;
+  /** qui y participe (Max compris) */
+  ids: string[];
+  /** l'ordre de parole (réunion et cercle : chacun son tour, Max ouvre et ferme) */
+  turns: string[];
+  turn: number;
+  speaker: string | null;
+  line: string;
+  nextTurn: number;
+  /** la fin prévue (le café), ou celle qui suit le mot de la fin */
+  until: number;
+  /** les invités venus pour l'occasion (bureau vide) : ils repartent après */
+  guests: string[];
+}
+
+export const GATHER_LABEL: Record<GatherKind, string> = { reunion: 'Réunion au tableau', cafe: 'Pause café', cercle: 'Point d’équipe' };
+
+const TURN_S = 3.4;
+const CAFE_S = 22;
+const MAX_GATHER_S = 75;
+
+const CAFE_LINES = [
+  'Un café, et ça repart !', 'Quelqu’un a vu le chat ?', 'Ce jukebox, quelle pépite.', 'Encore un petit noir ?',
+  'Max, on a droit aux croissants ?', 'Mon rapport sera prêt avant ce café.', 'J’ai lu 40 pages ce matin.',
+  'Qui a laissé la plante sans eau ?', 'Je reprends un sucre.', 'On fait une soirée vendredi ?',
+];
+const ROLE_LINES: Record<Role, string> = {
+  chef: 'Je garde le plan à jour.', recherche: 'Je fouille internet pour toi.', code: 'Le code tourne, promis.',
+  design: 'J’ai trois idées de couleurs.', redaction: 'Le texte est presque prêt.', analyse: 'Les chiffres parlent.', renfort: 'Je donne un coup de main.',
+};
+const GUESTS: [string, Role, string][] = [['guest-1', 'recherche', 'Iris'], ['guest-2', 'code', 'Ada'], ['guest-3', 'design', 'Frida'], ['guest-4', 'redaction', 'Colette'], ['guest-5', 'analyse', 'Marie']];
+
+const cutLine = (s: string, n = 60) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
+
+/** La direction pour regarder un point. */
+function faceTo(from: Tile, to: Pt | Tile): Dir {
+  const tx = Array.isArray(to) ? to[0] : to.x, ty = Array.isArray(to) ? to[1] : to.y;
+  const dx = tx - from[0], dy = ty - from[1];
+  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return 'down';
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+}
 
 const WALK_SPEED = 58; // pixels par seconde
 
@@ -114,6 +165,9 @@ export class World {
   private noteAt = 0;
   private steamAt = 0;
   private waveAt = 6;
+  /** le rassemblement en cours (null = chacun à son poste) */
+  gathering: Gathering | null = null;
+  private gatherKey = 0;
   rosterVersion = 0;
   private rosterListeners = new Set<() => void>();
 
@@ -142,6 +196,7 @@ export class World {
     this.plan = [];
     this.assignments = [];
     this.planSize = -1;
+    this.gathering = null;
     const p = SPOTS.receptionPx;
     this.actors.set('chef', new Actor('chef', 'chef', 'Max', p.x, p.y));
     this.rosterChanged();
@@ -204,6 +259,9 @@ export class World {
       }
       case 'stand':
         return true;
+      case 'hold':
+        a.dir = task.dir;
+        return !this.gathering || this.gathering.key !== task.key || a.left;
       case 'wait':
         if (task.dir) a.dir = task.dir;
         return a.curT * 1000 >= task.ms;
@@ -348,6 +406,7 @@ export class World {
         break;
       case 'end':
         this.missionActive = false;
+        if (this.gathering) this.dismiss();
         for (const a of this.actors.values()) if (a !== chef && !a.left) { a.left = true; if (live) this.exit(a); else this.remove(a); }
         if (live) {
           if (ev.ok) { this.fx.rain(22 * T); chef.happyUntil = this.time + 3; }
@@ -411,6 +470,9 @@ export class World {
 
   /** Il repart par la porte (et libère son bureau). */
   private exit(a: Actor) {
+    // s'il était en réunion, il n'y retourne pas : il part directement
+    a.tasks = a.tasks.filter((t) => !t.g);
+    if (a.cur?.g) { a.cur = null; a.moving = false; a.path = []; }
     this.queue(a,
       { t: 'call', fn: () => { if (a.seat) this.seatOf.delete(a.seat.id); } },
       { t: 'walk', tile: SPOTS.door },
@@ -466,6 +528,7 @@ export class World {
       this.waveAt = this.time + 9 + Math.random() * 6;
       this.queue(chef, { t: 'wait', ms: 1200, pose: 'wave', dir: 'down' });
     }
+    if (this.gathering) { this.runGathering(this.gathering); moving = true; }
     for (const a of [...this.actors.values()]) {
       if (!a.cur && a.tasks.length) { a.cur = a.tasks.shift()!; this.startTask(a, a.cur); }
       if (a.cur) {
@@ -477,6 +540,179 @@ export class World {
       if (a.moving || a.cur || a.seated || a.cheerUntil > this.time) moving = true;
     }
     return moving;
+  }
+
+  // ── Les rassemblements (tu les lances depuis la barre du haut, ou avec R, P et O) ──
+  /** Rassemble l'équipe. Relancer le même rassemblement renvoie tout le monde au travail. */
+  gather(kind: GatherKind) {
+    const prev = this.gathering;
+    if (prev?.kind === kind) { this.dismiss(); return; }
+    // on enchaîne : tout le monde va directement au nouveau rassemblement (les invités restent)
+    if (prev) this.cancel(prev);
+    const key = ++this.gatherKey;
+    const chef = this.chef;
+    let team = [...this.actors.values()].filter((a) => a !== chef && !a.left && !a.gone);
+    const guests = prev ? prev.guests.filter((id) => this.actors.has(id)) : [];
+    if (!team.length && !this.missionActive) {
+      // le bureau est vide : quelques collègues passent pour l'occasion, puis repartent
+      GUESTS.forEach(([id, role, name], i) => {
+        if (this.actors.has(id)) return;
+        const a = new Actor(id, role, name, SPOTS.doorOut.x - 8 + Math.random() * 16, SPOTS.doorOut.y);
+        a.alpha = 0;
+        a.dir = 'up';
+        this.actors.set(id, a);
+        this.queue(a,
+          { t: 'wait', ms: i * 450 },
+          { t: 'call', fn: () => this.fx.beam(SPOTS.doorOut.x, 15 * T + 10) },
+          { t: 'fade', to: 1, ms: 250 },
+          { t: 'slide', to: tileFeet(SPOTS.door), speed: 40 },
+        );
+        guests.push(id);
+      });
+      team = guests.map((id) => this.actors.get(id)!);
+    }
+    const g: Gathering = {
+      kind, key, ids: [], turns: [], turn: 0, speaker: null, line: '', nextTurn: this.time + 1,
+      until: this.time + (kind === 'cafe' ? CAFE_S + 8 : MAX_GATHER_S), guests,
+    };
+    this.gathering = g;
+    if (!team.length) {
+      // en pleine mission, mais personne n'est encore arrivé
+      g.speaker = chef.id;
+      g.line = 'Personne à réunir : l’équipe n’est pas encore arrivée.';
+      g.until = this.time + 3.5;
+      this.rosterChanged();
+      return;
+    }
+
+    // les places : Max au tableau pour la réunion, tout le monde en rond pour le reste
+    const taken = new Set<string>();
+    const place = (a: Actor, tile: Tile, face: Dir, then?: Pt) => {
+      taken.add(tile.join(','));
+      g.ids.push(a.id);
+      this.queue(a,
+        { t: 'walk', tile, face, then, g: true },
+        { t: 'hold', key, dir: face, g: true },
+        { t: 'call', fn: () => this.goBack(a, guests.includes(a.id)), g: true },
+      );
+    };
+    if (kind === 'reunion') {
+      place(chef, SPOTS.board, 'down', SPOTS.boardPx);
+      for (const [a, tile] of this.spotsAround([10, 5], team, taken)) place(a, tile, faceTo(tile, { x: 10.5, y: 3 }));
+    } else {
+      const center: Tile = kind === 'cafe' ? [17, 13] : [10, 10];
+      const look: Pt = kind === 'cafe' ? { x: 17, y: 14 } : { x: center[0], y: center[1] };
+      if (kind === 'cercle') taken.add(center.join(','));
+      for (const [a, tile] of this.spotsAround(center, [chef, ...team], taken)) place(a, tile, faceTo(tile, look));
+    }
+    if (kind !== 'cafe') g.turns = [chef.id, ...team.map((a) => a.id), chef.id];
+    this.rosterChanged();
+  }
+
+  /** Fin du rassemblement : chacun retourne à son poste (les invités repartent par la porte). */
+  dismiss() {
+    const g = this.gathering;
+    if (!g) return;
+    // ceux qui étaient encore en route font demi-tour : il ne reste que le retour au poste
+    this.stopGathering(g, true);
+    this.chef.happyUntil = this.time + 1;
+    this.rosterChanged();
+  }
+
+  /** Arrête un rassemblement sans renvoyer personne à son poste (on en enchaîne un autre). */
+  private cancel(g: Gathering) { this.stopGathering(g, false); }
+
+  private stopGathering(g: Gathering, goBack: boolean) {
+    this.gathering = null;
+    for (const id of g.ids) {
+      const a = this.actors.get(id);
+      if (!a) continue;
+      a.tasks = a.tasks.filter((t) => !t.g || (goBack && t.t === 'call'));
+      if (a.cur?.g && a.cur.t !== 'call') { a.cur = null; a.moving = false; a.path = []; }
+    }
+  }
+
+  private goBack(a: Actor, guest: boolean) {
+    if (guest) { a.left = true; this.exit(a); return; }
+    let back: Task[] = [];
+    if (a === this.chef) {
+      back = this.missionActive
+        ? [{ t: 'walk', tile: CHEF_SEAT.tile }, { t: 'sit', seat: CHEF_SEAT }]
+        : [{ t: 'walk', tile: SPOTS.reception, then: SPOTS.receptionPx }, { t: 'wait', ms: 100, dir: 'down' }];
+    } else if (a.seat) back = [{ t: 'walk', tile: a.seat.tile }, { t: 'sit', seat: a.seat }];
+    else if (a.standSpot) back = [{ t: 'walk', tile: a.standSpot, face: 'down' }];
+    // avant ce qui l'attendait déjà (rendre un rapport…)
+    a.tasks.unshift(...back);
+  }
+
+  /** Des cases libres autour d'un point, de la plus proche à la plus lointaine (jamais une chaise). */
+  private spotsAround(center: Tile, who: Actor[], taken: Set<string>): [Actor, Tile][] {
+    const chairs = new Set([...SEATS.map((s) => s.tile.join(',')), CHEF_SEAT.tile.join(',')]);
+    const seen = new Set([center.join(',')]);
+    const queue: Tile[] = [center];
+    const free: Tile[] = [];
+    while (queue.length && free.length < who.length) {
+      const [x, y] = queue.shift()!;
+      const k = `${x},${y}`;
+      if (!taken.has(k) && !chairs.has(k) && y <= 13) free.push([x, y]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n: Tile = [x + dx, y + dy];
+        const nk = n.join(',');
+        if (seen.has(nk) || !this.grid[n[1]]?.[n[0]]) continue;
+        seen.add(nk);
+        queue.push(n);
+      }
+    }
+    return who.slice(0, free.length).map((a, i) => [a, free[i]]);
+  }
+
+  /** Les tours de parole, et la fin du rassemblement. */
+  private runGathering(g: Gathering) {
+    const t = this.time;
+    if (t > g.until) { this.dismiss(); return; }
+    if (t < g.nextTurn) return;
+    const arrived = (id: string) => { const a = this.actors.get(id); return !!a && a.cur?.t === 'hold' && a.cur.key === g.key; };
+    if (g.kind === 'cafe') {
+      const here = g.ids.filter(arrived);
+      if (!here.length) { g.nextTurn = t + 0.5; return; }
+      const others = here.filter((id) => id !== g.speaker);
+      const pool = others.length ? others : here;
+      const id = pool[Math.floor(Math.random() * pool.length)];
+      g.speaker = id;
+      g.line = CAFE_LINES[Math.floor(Math.random() * CAFE_LINES.length)];
+      g.nextTurn = t + TURN_S;
+      const a = this.actors.get(id)!;
+      if (Math.random() < 0.5) this.fx.floatIcon(a.x, a.y - 24, 'coffee');
+      return;
+    }
+    // réunion et point d'équipe : chacun son tour (on saute ceux qui sont partis)
+    while (g.turn < g.turns.length && !g.ids.includes(g.turns[g.turn])) g.turn++;
+    while (g.turn < g.turns.length && !this.actors.has(g.turns[g.turn])) g.turn++;
+    if (g.turn >= g.turns.length) { g.speaker = null; g.until = Math.min(g.until, t + 0.8); return; }
+    const id = g.turns[g.turn];
+    if (!arrived(id)) { g.nextTurn = t + 0.4; return; }
+    g.speaker = id;
+    g.line = this.lineFor(g, id, g.turn === g.turns.length - 1);
+    g.turn++;
+    g.nextTurn = t + TURN_S;
+  }
+
+  /** Ce que chacun dit en réunion : où il en est, d'après sa vraie tâche quand il y en a une. */
+  private lineFor(g: Gathering, id: string, last: boolean): string {
+    if (id === 'chef') {
+      if (last) return 'Merci à tous, au travail !';
+      const step = this.plan.find((p) => p.status === 'in_progress') ?? this.plan.find((p) => p.status === 'pending');
+      if (step) return cutLine(`On en est à : ${step.text}`);
+      return g.kind === 'reunion' ? 'Point d’équipe : chacun dit où il en est.' : 'Petit tour de table rapide !';
+    }
+    const asg = this.assignments.find((x) => x.id === id);
+    if (asg) {
+      if (asg.status === 'done') return cutLine(`C’est rendu : ${asg.task}`);
+      if (asg.status === 'failed') return cutLine(`J’ai bloqué sur : ${asg.task}`);
+      return cutLine(`Je m’occupe de : ${asg.task}`);
+    }
+    const a = this.actors.get(id);
+    return ROLE_LINES[a?.role ?? 'renfort'];
   }
 
   // ── Les petits gestes du bureau (quand on clique sur les objets) ──
@@ -549,7 +785,12 @@ export class World {
     const t = this.time;
     const recent = t - a.actAt < 9;
     let pose: Pose;
+    const g = this.gathering;
+    const holding = a.cur?.t === 'hold' && !!g;
     if (a.cur?.t === 'wait' && a.cur.pose) pose = a.cur.pose;
+    else if (holding && g!.speaker === a.id) pose = 'talk';
+    else if (holding && a.asks > 0) pose = 'raise';
+    else if (holding && g!.kind === 'cafe') pose = 'carry';
     else if (a.moving) pose = a.carrying ? 'carry' : 'walk';
     else if (a.asks > 0) pose = 'raise';
     else if (a.cheerUntil > t) pose = 'cheer';
@@ -568,6 +809,7 @@ export class World {
       case 'cheer': case 'wave': a.frame = Math.floor(ft * 6) % 2; break;
       case 'raise': a.frame = Math.floor(ft * 3) % 2; break;
       case 'write': a.frame = Math.floor(ft * 5) % 2; break;
+      case 'talk': a.frame = Math.floor(ft * 3.5) % 2; break;
       default: a.frame = 0;
     }
     if (pose === 'carry' && a.moving) {
@@ -588,6 +830,11 @@ export class World {
     else if (pose === 'type') eyes = 'down';
     else if (pose === 'read') eyes = Math.floor(ft * 2.2) % 2 ? 'left' : 'right';
     else if (pose === 'write') eyes = 'up';
+    else if (holding && g!.speaker && g!.speaker !== a.id) {
+      // en réunion, on regarde celui qui parle
+      const sp = this.actors.get(g!.speaker);
+      eyes = sp ? (Math.abs(sp.x - a.x) < 6 ? (sp.y < a.y ? 'up' : 'open') : sp.x < a.x ? 'left' : 'right') : 'open';
+    }
     else if (t - a.thinkAt < 2.5 && !a.moving) eyes = 'up';
     else if (a.lookUntil > t && !a.moving) eyes = a.look;
     if (a.blinkUntil > t && eyes !== 'happy') eyes = 'blink';

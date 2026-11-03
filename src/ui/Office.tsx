@@ -256,10 +256,13 @@ function Bubbles() {
     const a = isChef ? null : agents[id];
     const role = isChef ? 'chef' : a?.role ?? actor?.role ?? 'renfort';
     const base = { name: isChef ? 'Max' : a?.name ?? actor?.name ?? '', color: ROLES[role].color };
-    // l'équipe de démonstration de la visite guidée : juste les prénoms
-    if (!isChef && !a && actor) return { ...base, mode: filming ? 'none' : 'tag' };
     const ask = askOf(id);
     if (ask) return { ...base, mode: 'ask', ask };
+    // en réunion : celui qui a la parole
+    const g = world.gathering;
+    if (g && g.speaker === id && g.line) return { ...base, mode: 'full', text: g.line, icon: g.kind === 'cafe' ? '☕' : '💬' };
+    // l'équipe de démonstration de la visite guidée (et les invités d'une réunion) : juste les prénoms
+    if (!isChef && !a && actor) return { ...base, mode: filming ? 'none' : 'tag' };
     if (isChef) {
       const working = order.filter((k) => agents[k]?.status === 'working' || agents[k]?.status === 'reporting').length;
       if (chef.typing) return { ...base, mode: 'full', text: lastSentence(chef.typing, 70) };

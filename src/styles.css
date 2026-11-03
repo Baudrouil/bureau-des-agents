@@ -624,3 +624,19 @@ select.versions { background: var(--surface2); color: var(--ink); border: 1px so
 .exit-filming button { border: 1px solid var(--line2); background: rgba(14, 14, 18, 0.92); backdrop-filter: blur(10px); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 .exit-filming .quit { border-color: rgba(255, 138, 61, 0.5); color: var(--orange2); }
 @media (max-width: 760px) { .kv div { grid-template-columns: 1fr; } .who-row { grid-template-columns: auto auto 1fr; } .who-state { display: none; } }
+
+/* Animer l’équipe : le menu des rassemblements (la barre passe au-dessus du bureau pour que le menu s’y déroule) */
+.topbar { position: relative; z-index: 20; }
+.gather { position: relative; }
+.gather-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 290px; padding: 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; gap: 2px; }
+.gather-title { font: 600 12px var(--pixel); color: var(--muted); padding: 4px 8px 6px; }
+.gather-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; text-align: left; color: inherit; }
+.gather-menu button:hover:not(:disabled) { background: var(--surface2); border-color: var(--line); }
+.gather-menu button.on { background: rgba(255, 138, 61, 0.14); border-color: rgba(255, 138, 61, 0.4); }
+.gather-menu button:disabled { opacity: 0.45; cursor: default; }
+.gather-icon { font-size: 18px; width: 22px; text-align: center; flex: none; }
+.gather-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.gather-text b { font-size: 13px; font-weight: 600; }
+.gather-text small { font-size: 11px; color: var(--muted); }
+.gather-menu kbd { font: 600 11px var(--pixel); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; flex: none; }
+.gather-note { margin: 6px 8px 2px; font-size: 11px; color: var(--muted); }
