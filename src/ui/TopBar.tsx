@@ -66,7 +66,7 @@ export function TopBar() {
         <Logo />
         <div>
           <b>Le Bureau des agents</b>
-          <span>{connection === 'demo' ? 'Démo · VibesMoney' : 'par VibesMoney'}</span>
+          <span>{connection === 'demo' ? 'Démo · Lucas Baudet' : 'par Lucas Baudet'}</span>
         </div>
       </div>
 
