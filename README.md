@@ -64,6 +64,9 @@ entreprise. Max le lit avant chaque mission, et l'équipe travaille pour toi, pa
   - Le serveur : Claude Code, le modèle, ton abonnement. L'horloge, la fenêtre (jour, soir, nuit)…
 - **Voir les sites créés par l'équipe dans un écran**, en version ordinateur ou téléphone, avec leur code et toutes leurs versions.
 - **Retrouver toute l'équipe** (👥) : les métiers, les outils Claude Code de chacun, et l'historique de tous les agents passés au bureau.
+- **Reprendre une ancienne mission** (`H`, puis « Reprendre ») : elle revient dans le bureau avec ses rendus, son plan et le rapport
+  de Max, et tu peux lui demander des retouches. Max reprend sa conversation de l'époque (ou, si Claude Code l'a effacée, repart
+  avec la demande de départ, son rapport et la liste des fichiers).
 - **Rejouer une mission** (`H`, puis « Rejouer ») : elle se remontre à l'identique, sans relancer l'équipe ni consommer ton abonnement.
 - **Faire le point avec l'équipe** (🗣️) : réunion au tableau, point d'équipe en cercle ou pause café. Chacun dit vraiment où il
   en est : ce qu'il a fait (recherches, pages lues, fichiers écrits), ce qu'il fait en ce moment, ce qu'il a rendu, s'il attend ta

@@ -175,6 +175,9 @@ async function handle(m: ClientMsg, send: (m: ServerMsg) => void) {
     case 'team_history':
       send({ t: 'team_history', entries: await bureau.teamHistory() });
       break;
+    case 'resume':
+      await bureau.resume(str(m.missionId, 40));
+      break;
     case 'replay': {
       const { mission, log } = await bureau.replay(str(m.missionId, 40));
       send({ t: 'replay', mission, log });

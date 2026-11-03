@@ -110,6 +110,8 @@ export type ClientMsg =
   | { t: 'versions'; missionId: string; file: string }
   | { t: 'team_history' }
   | { t: 'replay'; missionId: string }
+  /** rouvre une ancienne mission dans le bureau (pour la relire, ou demander des retouches à Max) */
+  | { t: 'resume'; missionId: string }
   | { t: 'settings'; settings: Partial<Settings> };
 
 // ── Serveur → navigateur ──
@@ -119,6 +121,8 @@ export type ServerMsg =
   | { t: 'ev'; missionId: string; at: number; ev: OfficeEvent }
   | { t: 'closed'; missionId: string }
   | { t: 'replay'; mission: MissionInfo; log: Logged[] }
+  /** la mission ouverte dans le bureau a changé (une ancienne mission rouverte) */
+  | { t: 'current'; mission: MissionInfo; log: Logged[] }
   | { t: 'file_text'; missionId: string; file: string; text: string; truncated: boolean; version?: string }
   | { t: 'versions'; missionId: string; file: string; list: VersionInfo[] }
   | { t: 'team_history'; entries: TeamEntry[] }

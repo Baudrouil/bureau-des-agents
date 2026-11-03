@@ -137,10 +137,11 @@ export class Notifier {
     }
   }
 
-  /** Une nouvelle mission commence : on oublie l'équipe de la précédente. */
-  reset() {
+  /** Une nouvelle mission commence (ou une ancienne est rouverte) : on oublie l'équipe de la précédente. */
+  reset(resumed = false) {
     this.agents.clear();
-    this.starts = 0;
+    // une mission rouverte a déjà démarré : ce que tu dis ensuite, ce sont des retouches
+    this.starts = resumed ? 1 : 0;
     this.lastError = '';
   }
 

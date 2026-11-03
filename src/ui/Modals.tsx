@@ -2,6 +2,7 @@
 // les missions précédentes, les réglages, et les petites notifications.
 import { useMemo } from 'react';
 import { sfx } from '../audio/sfx.ts';
+import { stopReplay } from '../net/link.ts';
 import { savePref, useOffice } from '../state/store.ts';
 import { applySound } from '../audio/sound.ts';
 import { FileList } from './Panel.tsx';
@@ -118,8 +119,18 @@ export function History() {
   const missions = useOffice((s) => s.missions);
   const send = useOffice((s) => s.send);
   const connection = useOffice((s) => s.connection);
+  const currentId = useOffice((s) => s.mission?.id ?? null);
+  const replaying = useOffice((s) => s.replaying);
+  const working = useOffice((s) => s.busySince !== null && !s.replaying);
   if (!open) return null;
   const close = () => useOffice.setState({ historyOpen: false });
+  /** Rouvre la mission dans le bureau : ses rendus reviennent, et Max peut la retoucher. */
+  const resume = (id: string) => {
+    sfx('open');
+    close();
+    if (replaying) { useOffice.setState({ resumeAfterHello: id }); stopReplay(); return; }
+    send({ t: 'resume', missionId: id });
+  };
   return (
     <div className="modal-back" onClick={close}>
       <div className="modal history" onClick={(e) => e.stopPropagation()}>
@@ -137,7 +148,10 @@ export function History() {
                 </span>
               </div>
               <div className="row">
-                <button className="btn small" title="Rejoue la mission (sans relancer l’équipe) : parfait pour filmer" onClick={() => { sfx('click'); close(); send({ t: 'replay', missionId: m.id }); }}>▶ Rejouer</button>
+                {m.id === currentId && !replaying
+                  ? <span className="small muted">Ouverte</span>
+                  : <button className="btn small" disabled={connection !== 'live' || working} title={working ? 'L’équipe est sur une mission : attends qu’elle la rende, ou arrête-la.' : 'Rouvre la mission : ses rendus reviennent, et tu peux demander des retouches à Max'} onClick={() => resume(m.id)}>↩ Reprendre</button>}
+                <button className="btn small ghost" title="Rejoue la mission (sans relancer l’équipe) : parfait pour filmer" onClick={() => { sfx('click'); close(); send({ t: 'replay', missionId: m.id }); }}>▶ Rejouer</button>
                 <button className="btn small ghost" onClick={() => send({ t: 'open', missionId: m.id })}>Dossier</button>
               </div>
             </div>

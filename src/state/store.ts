@@ -67,6 +67,8 @@ interface S {
   mission: MissionInfo | null;
   /** vrai pendant une rediffusion (ou la démo) */
   replaying: boolean;
+  /** la mission à rouvrir dès que le pont répond (en sortant d'une rediffusion) */
+  resumeAfterHello: string | null;
   chef: ChefView;
   agents: Record<string, AgentView>;
   order: string[];
@@ -134,6 +136,7 @@ export const useOffice = create<S>((set, get) => ({
   missions: [],
   mission: null,
   replaying: false,
+  resumeAfterHello: null,
   chef: emptyChef(),
   agents: {},
   order: [],
@@ -186,6 +189,8 @@ export const useOffice = create<S>((set, get) => ({
       case 'hello': {
         set({ claude: m.claude, dir: m.dir, settings: m.settings, quota: m.quota, missions: m.missions });
         if (s.replaying) break;
+        // on sortait d'une rediffusion pour rouvrir une mission : on la demande maintenant que le pont répond
+        if (s.resumeAfterHello) { const id = s.resumeAfterHello; set({ resumeAfterHello: null }); get().send({ t: 'resume', missionId: id }); }
         if (m.current) {
           get().resetMission(m.current.mission);
           for (const l of m.current.log) get().apply(l.ev, l.at, false);
@@ -205,6 +210,14 @@ export const useOffice = create<S>((set, get) => ({
         if (s.replaying || s.mission?.id !== m.missionId) break;
         get().apply(m.ev, m.at, true);
         break;
+      case 'current': {
+        // une ancienne mission rouverte : elle revient telle qu'elle était (rendus, plan, rapport de Max)
+        if (s.replaying) break;
+        get().resetMission(m.mission);
+        for (const l of m.log) get().apply(l.ev, l.at, false);
+        set({ mission: m.mission, showFinal: !!get().final });
+        break;
+      }
       case 'closed':
         if (!s.replaying && s.mission?.id === m.missionId) get().resetMission(null);
         break;

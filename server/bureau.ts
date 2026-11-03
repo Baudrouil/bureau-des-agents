@@ -206,6 +206,32 @@ export class Bureau {
     this.say(text);
   }
 
+  /**
+   * Rouvre une ancienne mission : ses rendus, son plan et son rapport reviennent dans le bureau.
+   * Si tu reparles à Max ensuite, il reprend sa conversation de l'époque (ou repart de zéro si
+   * Claude Code l'a effacée), dans le même dossier.
+   */
+  async resume(missionId: string) {
+    const m = this.mission(missionId);
+    if (!m) throw new Error('Cette mission n’existe plus.');
+    if (this.current?.mission.id === m.id) { this.broadcast({ t: 'current', mission: m, log: this.current.log }); return; }
+    if (this.current?.mission.status === 'working') throw new Error('L’équipe est déjà sur une mission. Attends qu’elle la rende, ou arrête-la.');
+    if (!existsSync(m.folder)) throw new Error('Le dossier de cette mission n’existe plus : tu peux seulement la rejouer.');
+    const { log } = await this.replay(m.id).catch(() => ({ log: [] as Logged[] }));
+    if (this.current) this.close();
+    // les prénoms déjà pris : un nouvel agent ne prendra pas celui d'un ancien
+    const names = new Set<string>();
+    for (const l of log) if (l.ev.k === 'hire') names.add(l.ev.name);
+    const cur: Current = {
+      mission: m, log: log.slice(-MAX_LOG), live: null, names, watcher: null, fileTimers: new Map(), idleTimer: null,
+      busySince: null, stopAsked: false, lastChefText: m.final ?? '',
+    };
+    this.current = cur;
+    this.notifier.reset(true);
+    this.watch(cur);
+    this.broadcast({ t: 'current', mission: m, log: cur.log });
+  }
+
   /** Parler à Max : la mission, puis les retouches. S'il s'était endormi, il reprend sa séance. */
   say(text: string) {
     const cur = this.current;
@@ -214,6 +240,8 @@ export class Bureau {
     if (!clean) return;
     if (!this.claude) throw new Error('Claude Code n’est pas installé sur cet ordinateur.');
     let l = cur.live;
+    // une mission déjà faite, sans conversation à reprendre : Max repart de zéro, on lui redonne le contexte
+    const needsContext = (!l || !l.proc.alive) && !cur.mission.sessionId && cur.log.some((x) => x.ev.k === 'end');
     if (!l || !l.proc.alive) l = this.spawn(cur);
     if (cur.idleTimer) { clearTimeout(cur.idleTimer); cur.idleTimer = null; }
     l.lastText = clean;
@@ -225,7 +253,22 @@ export class Bureau {
       this.broadcast({ t: 'mission', mission: cur.mission });
     }
     this.record(cur, { k: 'start', text: clean });
-    l.proc.send(clean);
+    l.proc.send(needsContext ? this.withContext(cur, clean) : clean);
+  }
+
+  /** Ce que Max doit savoir d'une mission déjà faite, quand il ne retrouve plus sa conversation de l'époque. */
+  private withContext(cur: Current, text: string) {
+    const m = cur.mission;
+    const files = m.files.map((f) => f.path).slice(0, 40).join(', ');
+    return [
+      'Contexte : cette mission a déjà été faite, dans ce dossier. Tu ne te souviens plus de la conversation, alors voici l’essentiel.',
+      `La demande de départ : « ${m.prompt.slice(0, 4000)} »`,
+      m.final ? `Ton rapport final disait : « ${m.final.slice(0, 6000)} »` : '',
+      files ? `Les fichiers rendus (dans ce dossier) : ${files}.` : '',
+      'Relis ce dont tu as besoin avant de répondre.',
+      '',
+      `Ma nouvelle demande : ${text}`,
+    ].filter((x, i, all) => x || i === all.length - 2).join('\n');
   }
 
   private spawn(cur: Current, opts: { fresh?: boolean } = {}): Live {
@@ -318,7 +361,7 @@ export class Bureau {
       cur.mission.sessionId = undefined;
       const fresh = this.spawn(cur, { fresh: true });
       fresh.lastText = l.lastText;
-      fresh.proc.send(l.lastText);
+      fresh.proc.send(this.withContext(cur, l.lastText));
       return;
     }
     if (cur.mission.status === 'working') {
