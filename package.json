@@ -5,13 +5,13 @@
   "description": "Le Bureau des agents : tu dis ce que tu veux, et une équipe d'agents Claude Code se met au travail sous tes yeux, dans un bureau en pixel art. Gratuit et open source, par VibesMoney.",
   "license": "MIT",
   "author": "VibesMoney (https://vibesmoney.com)",
-  "homepage": "https://github.com/devlikemasta/bureau-des-agents#readme",
+  "homepage": "https://github.com/Baudrouil/bureau-des-agents#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/devlikemasta/bureau-des-agents.git"
+    "url": "git+https://github.com/Baudrouil/bureau-des-agents.git"
   },
   "bugs": {
-    "url": "https://github.com/devlikemasta/bureau-des-agents/issues"
+    "url": "https://github.com/Baudrouil/bureau-des-agents/issues"
   },
   "keywords": [
     "claude-code",

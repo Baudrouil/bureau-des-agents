@@ -18,7 +18,7 @@ Gratuit, open source, et fait pour être amélioré par tout le monde.
 2. Ouvre Claude Code et colle cette phrase :
 
    ```
-   Installe et lance le Bureau des agents : https://github.com/devlikemasta/bureau-des-agents
+   Installe et lance le Bureau des agents : https://github.com/Baudrouil/bureau-des-agents
    ```
 
 3. Claude Code télécharge le bureau, l'installe et le lance. Le bureau s'ouvre dans ton navigateur, sur http://localhost:4848.
@@ -27,14 +27,14 @@ Les fois suivantes, dis simplement à Claude Code « Relance le Bureau des agent
 
 > **Pour Claude Code** (si on t'a donné ce lien) :
 > 1. Vérifie que Node.js 22.18 ou plus récent est installé (`node -v`). Sinon, propose à la personne de l'installer depuis https://nodejs.org (version LTS).
-> 2. `git clone https://github.com/devlikemasta/bureau-des-agents.git` dans le dossier de son choix (par défaut : son dossier personnel), puis `cd bureau-des-agents` et `npm install`.
+> 2. `git clone https://github.com/Baudrouil/bureau-des-agents.git` dans le dossier de son choix (par défaut : son dossier personnel), puis `cd bureau-des-agents` et `npm install`.
 > 3. Lance `npm start` **en arrière-plan** : c'est un petit serveur qui doit rester allumé. Il ouvre le navigateur tout seul sur http://localhost:4848.
 > 4. Dis à la personne que le bureau est prêt, qu'il tourne tant que la commande tourne, et qu'elle peut écrire sa première mission à Max.
 
 ### À la main, si tu préfères
 
 ```bash
-git clone https://github.com/devlikemasta/bureau-des-agents.git
+git clone https://github.com/Baudrouil/bureau-des-agents.git
 cd bureau-des-agents
 npm install
 npm start
@@ -153,6 +153,6 @@ subagents (research, code, design, writing, analysis), each with only the tools 
 it is actually doing, and delivers its report; you read the results, even the websites they build, right inside the office.
 
 It runs locally with your own Claude Code subscription. Requirements: Node.js 22.18+ and Claude Code.
-Easiest install: open Claude Code and paste `Install and run the Agents' Office: https://github.com/devlikemasta/bureau-des-agents`.
+Easiest install: open Claude Code and paste `Install and run the Agents' Office: https://github.com/Baudrouil/bureau-des-agents`.
 Manual install: `git clone`, `npm install`, `npm start`, then open http://localhost:4848. The interface is in French for now: an English
 translation is a great first contribution (see [CONTRIBUTING.md](CONTRIBUTING.md)).
