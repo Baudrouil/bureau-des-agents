@@ -142,7 +142,7 @@ Pour développer : `npm run dev` (http://localhost:5174, rechargement à chaud).
 - **L'inspiration** : [Pixel Agents](https://github.com/pablodelucca/pixel-agents) et [claude-office](https://github.com/paulrobello/claude-office)
   (MIT). Le code et les dessins du Bureau des agents sont écrits à neuf.
 
-Licence MIT (voir [LICENSE](LICENSE)). Un projet [VibesMoney](https://vibesmoney.com) : on t'apprend à créer des agents IA qui travaillent pour toi.
+Licence MIT (voir [LICENSE](LICENSE)). Un projet de [Baudrouil](https://github.com/Baudrouil).
 
 ---
 

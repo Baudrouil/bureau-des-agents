@@ -107,7 +107,7 @@ export function rng(seed: number) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-// ── La palette du bureau (le soir, chez VibesMoney : noir, bois chaud, un seul orange) ──
+// ── La palette du bureau (le soir, chez Baudrouil : noir, bois chaud, un seul orange) ──
 export const P = {
   ink: '#15121d',
   inkSoft: '#231e2e',
@@ -143,7 +143,7 @@ export const P = {
   techMid: '#363443',
   techHi: '#4d4a5e',
   screenOff: '#1a1f2e',
-  // l'orange VibesMoney
+  // l'orange Baudrouil
   orange: '#ff8a3d',
   orangeHi: '#ffb27a',
   orangeLight: '#ffd2a8',

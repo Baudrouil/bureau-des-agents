@@ -1,5 +1,5 @@
 // La pièce elle-même : le parquet, les tapis de chaque coin, les murs, les grandes fenêtres sur la
-// ville (le ciel suit l'heure), le néon VibesMoney, le tableau du plan, l'horloge et la porte.
+// ville (le ciel suit l'heure), le néon Baudrouil, le tableau du plan, l'horloge et la porte.
 // Tout ça ne bouge pas : c'est dessiné une fois, puis recopié à chaque image.
 import { ROLES } from '../../shared/activity.ts';
 import { pixelText, textWidth } from './font.ts';
@@ -158,7 +158,7 @@ export function signs(g: G, busy: (role: string) => number) {
   }
 }
 
-/** Le néon : la tête du robot VibesMoney, en tubes de couleur (orange par défaut). */
+/** Le néon : la tête du robot Baudrouil, en tubes de couleur (orange par défaut). */
 export function neon(g: G, tube: string, core: string) {
   const { x, y } = NEON;
   // antenne

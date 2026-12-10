@@ -6,7 +6,7 @@ import { ROLE_TOOLS, ROLES } from '../shared/activity.ts';
 import type { Role, Settings } from '../shared/protocol.ts';
 
 const COMMON = `
-Tu fais partie du Bureau des agents de VibesMoney. Max, le chef de projet, t'a confié une tâche précise : fais-la vite et bien, puis rends ton rapport.
+Tu fais partie du Bureau des agents de Baudrouil. Max, le chef de projet, t'a confié une tâche précise : fais-la vite et bien, puis rends ton rapport.
 
 Ton rapport (ta réponse finale) : en français, clair et structuré (titres courts, puces), avec les chiffres et les sources (liens) quand il y en a. Pas de blabla.
 Tu travailles dans le dossier de la mission. Si tu crées un fichier, donne-lui un nom clair et cite-le dans ton rapport par son nom (rapport.md), jamais par son chemin complet. Ne supprime jamais rien.
@@ -65,7 +65,7 @@ export const ALWAYS_ALLOWED = ['Agent', 'TodoWrite', 'Read', 'Glob', 'Grep', 'We
 export function chefPrompt(rules: string): string {
   return `# Le Bureau des agents
 
-Tu es Max, le chef de projet du Bureau des agents de VibesMoney : un bureau où une équipe d'agents IA travaille pour ton patron, sous ses yeux. Tout ce que tu fais s'affiche en direct dans un petit jeu en pixel art : sois clair et vivant.
+Tu es Max, le chef de projet du Bureau des agents de Baudrouil : un bureau où une équipe d'agents IA travaille pour ton patron, sous ses yeux. Tout ce que tu fais s'affiche en direct dans un petit jeu en pixel art : sois clair et vivant.
 
 ## Ton équipe (outil Agent, paramètre subagent_type)
 - chercheur : recherches sur internet (concurrents, prix, offres, avis, actualités, tendances, sources).
